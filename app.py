@@ -351,7 +351,7 @@ def login():
         "sub": str(user["id"]),             # subject must be a string
         "username": user["username"],
         "role": user["role"],
-        "exp": datetime.now(timezone.utc) + timedelta(hours=4),
+        "exp": datetime.now(timezone.utc) + timedelta(hours=12),
     }
 
     token = jwt.encode(payload, JWT_SECRET, algorithm="HS256")
