@@ -15,6 +15,7 @@ import jwt
 from dotenv import load_dotenv
 from flask import Flask, g, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
+from .config import DevelopmentConfig, ProductionConfig, Config
 
 load_dotenv()
 JWT_SECRET = os.getenv("JWT_SECRET")
@@ -22,7 +23,9 @@ if not JWT_SECRET:
     # Fail fast: without a secret, every protected route would crash later.
     raise RuntimeError("JWT_SECRET is not set. Add it to your .env file.")
 
+''' commented out because it was added to config.py
 DATABASE = "recipes.db"
+'''
 
 # Used so a login for a missing user takes about as long as a wrong password,
 # which makes it harder to guess which usernames exist.
@@ -35,6 +38,17 @@ app = Flask(__name__)
 def create_app(config_name):
     app = Flask(__name__)
     # maybe later: use config_name here
+
+    config_map = {      # A simple dictionary that maps the string you pass ("development" / "production") to the class you want.
+        "development": DevelopmentConfig,
+        "production": ProductionConfig,
+    }
+
+    config_class = config_map.get(config_name, Config)  # Look up the class for that name; if someone passes something unknown, fall back to Config
+    app.config.from_object(config_class)    # Tell Flask: “load all the uppercase attributes from this class into app.config.”
+
+    global DATABASE
+    DATABASE = app.config["DATABASE"]
 
     @app.teardown_appcontext
     def close_db(exception):
@@ -642,5 +656,7 @@ if __name__ == "__main__":
     # Debug mode is off unless you turn it on: FLASK_DEBUG=1 python app.py
     app.run(debug=os.getenv("FLASK_DEBUG") == "1")
 '''
+'''
 if __name__ == "__main__":
     app.run(debug=True)
+'''
