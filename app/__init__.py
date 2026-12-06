@@ -50,6 +50,12 @@ def create_app(config_name):
     global DATABASE
     DATABASE = app.config["DATABASE"]
 
+    from app.routes.auth import auth_bp
+    from app.routes.recipes import recipes_bp
+
+    app.register_blueprint(auth_bp, url_prefix="")
+    app.register_blueprint(recipes_bp, url_prefix="/recipes")
+
     @app.teardown_appcontext
     def close_db(exception):
         db = g.pop("db", None)
@@ -59,7 +65,8 @@ def create_app(config_name):
     @app.get("/")
     def hello():
         return jsonify({"message": "Recipe Box API", "recipes": "/recipes"})
-
+    
+    ''' Added to recipes.py
     @app.get("/recipes")
     def list_recipes():
         rows = get_db().execute("SELECT * FROM recipes ORDER BY id").fetchall()
@@ -213,7 +220,7 @@ def create_app(config_name):
 
         return "", 204
 
-
+    # added to auth.py
     @app.post("/register")
     def register():
         data = request.get_json(silent=True)
@@ -320,7 +327,7 @@ def create_app(config_name):
             "role": user["role"],  # optional but handy
             "token": token,
         }), 200
-
+    '''
 
     return app
 
