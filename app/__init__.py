@@ -13,9 +13,10 @@ from functools import wraps
 
 import jwt
 from dotenv import load_dotenv
-from flask import Flask, g, jsonify, request
+from flask import Flask, g, jsonify, request, current_app
 from werkzeug.security import check_password_hash, generate_password_hash
 from .config import DevelopmentConfig, ProductionConfig, Config
+from .db import get_db, close_db, init_db
 
 load_dotenv()
 JWT_SECRET = os.getenv("JWT_SECRET")
@@ -28,21 +29,30 @@ if not JWT_SECRET:
 # which makes it harder to guess which usernames exist.
 DUMMY_HASH = generate_password_hash("not-a-real-password")
 
+config_map = {
+    "development": DevelopmentConfig,
+    "production": ProductionConfig,
+}
 
-def create_app(config_name):
+def create_app(config_name="development"):
     app = Flask(__name__)
-    # maybe later: use config_name here
 
-    config_map = {      # A simple dictionary that maps the string you pass ("development" / "production") to the class you want.
-        "development": DevelopmentConfig,
-        "production": ProductionConfig,
-    }
+    # Pick the config class based on the name; default to base Config
+    config_class = config_map.get(config_name, Config)
 
-    config_class = config_map.get(config_name, Config)  # Look up the class for that name; if someone passes something unknown, fall back to Config
-    app.config.from_object(config_class)    # Tell Flask: “load all the uppercase attributes from this class into app.config.”
+    # X: Load configuration for this environment
+    # Y: So DATABASE, JWT_SECRET, etc. all come from one place
+    app.config.from_object(config_class)
 
-    global DATABASE
-    DATABASE = app.config["DATABASE"]
+    # DB + auth hooks
+    # X: Attach teardown + before_request hooks
+    # Y: So every request gets DB cleanup and user loading
+    app.teardown_appcontext(close_db)
+    # app.before_request(load_current_user) taken out for now
+
+    # X: Initialize DB schema for this configured app
+    # Y: Tables exist even if the DB file was just created
+    init_db(app)
 
     from app.routes.auth import auth_bp
     from app.routes.recipes import recipes_bp
@@ -50,18 +60,12 @@ def create_app(config_name):
     app.register_blueprint(auth_bp, url_prefix="")
     app.register_blueprint(recipes_bp, url_prefix="/recipes")
 
-    @app.teardown_appcontext
-    def close_db(exception):
-        db = g.pop("db", None)
-        if db is not None:
-            db.close()
-
     @app.get("/")
     def hello():
         return jsonify({"message": "Recipe Box API", "recipes": "/recipes"})
-    
-    
+
     return app
+
 
 
 def require_auth(f):
@@ -98,15 +102,6 @@ def require_auth(f):
         return f(*args, **kwargs)
 
     return wrapper
-
-
-def get_db():
-    if "db" not in g:
-        g.db = sqlite3.connect(DATABASE)
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
-    return g.db
-
 
 def recipe_to_dict(row):
     return {
