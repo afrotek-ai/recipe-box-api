@@ -30,3 +30,7 @@ class ProductionConfig(Config):
     pass
 
 
+class TestingConfig(Config):
+    TESTING = True
+    DATABASE = "test_recipes.db"  # different from your dev DB
+

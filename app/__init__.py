@@ -15,7 +15,7 @@ import jwt
 from dotenv import load_dotenv
 from flask import Flask, g, jsonify, request, current_app
 from werkzeug.security import check_password_hash, generate_password_hash
-from .config import DevelopmentConfig, ProductionConfig, Config
+from .config import DevelopmentConfig, ProductionConfig, Config, TestingConfig
 from .db import get_db, close_db, init_db
 
 load_dotenv()
@@ -32,6 +32,7 @@ DUMMY_HASH = generate_password_hash("not-a-real-password")
 config_map = {
     "development": DevelopmentConfig,
     "production": ProductionConfig,
+    "testing": TestingConfig,
 }
 
 def create_app(config_name="development"):

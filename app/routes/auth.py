@@ -4,9 +4,11 @@ import sqlite3
 import jwt
 
 from app import get_db, JWT_SECRET, DUMMY_HASH, generate_password_hash, check_password_hash
+from app.data.auth_data import find_user, create_user, find_user_by_username
+from app.services.auth_service import get_user_from_token
+
 
 auth_bp = Blueprint("auth", __name__)
-
 
 @auth_bp.post("/register")
 def register():
@@ -33,28 +35,16 @@ def register():
 
     password_hash = generate_password_hash(password)
 
-    db = get_db()
-
-    # SQLite's UNIQUE is case-sensitive, so check case-insensitively here
-    # to stop "Baka" and "baka" from both registering.
-    existing = db.execute(
-        "SELECT 1 FROM users WHERE lower(username) = lower(?) OR lower(email) = lower(?)",
-        (username, email),
-    ).fetchone()
+    existing = find_user(username, email)
     if existing:
         return jsonify({"error": "username or email already exists"}), 409
+    
 
     try:
-        cursor = db.execute(
-        "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)",
-            (username, email, password_hash),
-        )
-        db.commit()
+        new_id = create_user(username, email, password_hash)
     except sqlite3.IntegrityError:
-        # UNIQUE constraint failed (duplicate username or email)
         return jsonify({"error": "username or email already exists"}), 409
-
-    new_id = cursor.lastrowid
+   
 
     return jsonify(
         {
@@ -63,7 +53,6 @@ def register():
             "email": email,
         }
     ), 201
-
 
 @auth_bp.post("/login")
 def login():
@@ -83,11 +72,7 @@ def login():
     # Same trimming as register for the username; the password is left as typed
     username = username.strip()
 
-    db = get_db()
-    user = db.execute(
-        "SELECT id, username, password_hash, role FROM users WHERE username = ?",
-        (username,),
-    ).fetchone()
+    user = find_user_by_username(username)
 
     if user is None:
         # Do the same amount of hashing work as a real check
@@ -114,3 +99,17 @@ def login():
         "role": user["role"],  # optional but handy
         "token": token,
     }), 200
+
+
+@auth_bp.get("/me")
+def me():
+    auth_header = request.headers.get("Authorization", "")
+
+    if not auth_header.startswith("Bearer "):
+         return jsonify({"error": "Missing or invalid Authorization header"}), 401
+    
+    token = auth_header.removeprefix("Bearer ").strip()
+
+    user_info = get_user_from_token(token)
+    return jsonify(user_info), 200
+
