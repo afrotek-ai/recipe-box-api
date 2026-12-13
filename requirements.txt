@@ -1,2 +1,3 @@
-flask
+pythonflask
 python-dotenv
+Flask-SQLAlchemy

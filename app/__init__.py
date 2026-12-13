@@ -17,6 +17,8 @@ from flask import Flask, g, jsonify, request, current_app
 from werkzeug.security import check_password_hash, generate_password_hash
 from .config import DevelopmentConfig, ProductionConfig, Config, TestingConfig
 from .db import get_db, close_db, init_db
+from app.extensions import db
+
 
 load_dotenv()
 JWT_SECRET = os.getenv("JWT_SECRET")
@@ -36,14 +38,20 @@ config_map = {
 }
 
 def create_app(config_name="development"):
-    app = Flask(__name__)
-
+    app = Flask(
+        __name__,
+        instance_path=os.path.join(os.path.dirname(__file__), "..", "instance"),
+    )
+    os.makedirs(app.instance_path, exist_ok=True)
+    
     # Pick the config class based on the name; default to base Config
     config_class = config_map.get(config_name, Config)
 
     # X: Load configuration for this environment
     # Y: So DATABASE, JWT_SECRET, etc. all come from one place
     app.config.from_object(config_class)
+
+    db.init_app(app)
 
     # DB + auth hooks
     # X: Attach teardown + before_request hooks

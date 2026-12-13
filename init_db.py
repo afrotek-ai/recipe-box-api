@@ -22,28 +22,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 """
 
-"""
-SEED = [
-    (
-        "Shakshuka",
-        "eggs, tomatoes, peppers, onion, cumin, paprika",
-        "Simmer the sauce, crack in the eggs, cover until just set.",
-        1,
-    ),
-    (
-        "Overnight oats",
-        "rolled oats, milk, yogurt, chia seeds, honey",
-        "Stir everything together and refrigerate overnight.",
-        1,
-    ),
-    (
-        "Secret family hot sauce",
-        "habaneros, garlic, vinegar, a secret ingredient",
-        "If we wrote it down here, it wouldn't be a secret.",
-        0,
-    ),
-]
-"""
+
 connection = sqlite3.connect("recipes.db")
 connection.executescript(SCHEMA)
 existing = connection.execute("SELECT COUNT(*) FROM recipes").fetchone()[0]
