@@ -1,12 +1,14 @@
 from app import create_app
-from app.db import init_db  # same import you used before
+from app.extensions import db
+
 
 def main():
     app = create_app("testing")
     print("Using DATABASE:", app.config["DATABASE"])
 
     with app.app_context():
-        init_db(app)
+        # Create all tables for the testing database using the ORM models
+        db.create_all()
 
         client = app.test_client()
 
@@ -35,5 +37,7 @@ def main():
         recipes_response = client.get("/recipes")
         print("RECIPES:", recipes_response.status_code, recipes_response.get_json())
 
+
 if __name__ == "__main__":
     main()
+    

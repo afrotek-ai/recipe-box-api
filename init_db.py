@@ -9,8 +9,8 @@ CREATE TABLE IF NOT EXISTS recipes (
     ingredients TEXT NOT NULL,
     instructions TEXT NOT NULL DEFAULT '',
     is_public INTEGER NOT NULL DEFAULT 1,
-    owner_id INTEGER NOT NULL,
-    FOREIGN KEY (owner_id) REFERENCES users(id)
+    user_id INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
 CREATE TABLE IF NOT EXISTS users (
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
 """
 
 
-connection = sqlite3.connect("recipes.db")
+connection = sqlite3.connect("instance/recipes.db")
 connection.executescript(SCHEMA)
 existing = connection.execute("SELECT COUNT(*) FROM recipes").fetchone()[0]
 if existing == 0:

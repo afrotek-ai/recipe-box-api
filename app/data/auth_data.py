@@ -1,34 +1,36 @@
-from app import get_db
+from app.extensions import db
+from app.models import User
 
 
 def find_user(username, email):
-    db = get_db()
-    
-    # SQLite's UNIQUE is case-sensitive, so check case-insensitively here
-    # to stop "Baka" and "baka" from both registering.
-    return db.execute(
-        "SELECT 1 FROM users WHERE lower(username) = lower(?) OR lower(email) = lower(?)",
-        (username, email),
-    ).fetchone()
-    
-    
+    # Case-insensitive username OR email check
+    username_lower = username.lower()
+    email_lower = email.lower()
+
+    return (
+        User.query.filter(
+            db.or_(
+                db.func.lower(User.username) == username_lower,
+                db.func.lower(User.email) == email_lower,
+            )
+        )
+        .first()
+    )
+
 
 def create_user(username, email, password_hash):
-    db = get_db()
-
-    cursor = db.execute(
-        "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)",
-            (username, email, password_hash),
+    user = User(
+        username=username,
+        email=email,
+        password_hash=password_hash,
+        # role will default to "user"
     )
-    db.commit()
-    return cursor.lastrowid
+    db.session.add(user)
+    db.session.commit()
+    return user.id
 
 
 def find_user_by_username(username):
-    db = get_db()
+    return User.query.filter_by(username=username).first()
 
-    return db.execute(
-        "SELECT id, username, password_hash, role FROM users WHERE username = ?",
-        (username,),
-    ).fetchone()
 

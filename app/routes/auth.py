@@ -1,9 +1,8 @@
 from flask import Blueprint, request, jsonify
 from datetime import datetime, timezone, timedelta
-import sqlite3
 import jwt
-
-from app import get_db, JWT_SECRET, DUMMY_HASH, generate_password_hash, check_password_hash
+from werkzeug.security import check_password_hash
+from app import JWT_SECRET, DUMMY_HASH, generate_password_hash
 from app.data.auth_data import find_user, create_user, find_user_by_username
 from app.services.auth_service import get_user_from_token
 
@@ -38,12 +37,9 @@ def register():
     existing = find_user(username, email)
     if existing:
         return jsonify({"error": "username or email already exists"}), 409
-    
 
-    try:
-        new_id = create_user(username, email, password_hash)
-    except sqlite3.IntegrityError:
-        return jsonify({"error": "username or email already exists"}), 409
+    new_id = create_user(username, email, password_hash)
+
    
 
     return jsonify(
@@ -80,23 +76,23 @@ def login():
         return jsonify({"error": "Invalid username or password"}), 401
 
     # Same generic failure for a wrong password
-    if not check_password_hash(user["password_hash"], password):
+    if not check_password_hash(user.password_hash, password):
         return jsonify({"error": "Invalid username or password"}), 401
 
     # Success: issue JWT with identity + expiration
     payload = {
-        "sub": str(user["id"]),             # subject must be a string
-        "username": user["username"],
-        "role": user["role"],
+        "sub": str(user.id),         # subject must be a string
+        "username": user.username,
+        "role": user.role,
         "exp": datetime.now(timezone.utc) + timedelta(hours=12),
     }
 
     token = jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 
     return jsonify({
-        "id": user["id"],
-        "username": user["username"],
-        "role": user["role"],  # optional but handy
+        "id": user.id,
+        "username": user.username,
+        "role": user.role,
         "token": token,
     }), 200
 
